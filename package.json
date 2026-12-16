@@ -1,0 +1,25 @@
+{
+  "name": "pirma",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup:local": "pnpm install && node scripts/setup-env.mjs && pnpm --filter @pirma/shared build",
+    "db:up": "docker compose up -d db",
+    "db:migrate": "pnpm --filter @pirma/api exec prisma migrate deploy",
+    "db:seed": "pnpm --filter @pirma/api db:seed",
+    "dev": "pnpm --filter @pirma/shared build && pnpm --parallel --filter @pirma/api --filter @pirma/web dev",
+    "build": "pnpm --filter @pirma/shared build && pnpm -r --filter !@pirma/shared build",
+    "test": "pnpm --filter @pirma/shared build && pnpm -r test",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2"
+  }
+}

@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+apps/api/src/generated/
+.DS_Store
+.turbo/
+
+# plan/spec documents must never be committed
+docs/superpowers/
+.superpowers/
+plans/
+specs/
+*-plan.md
+*.plan.md
+*-spec.md
+*.spec.md
