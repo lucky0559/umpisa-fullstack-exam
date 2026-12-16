@@ -2,9 +2,9 @@
 
 import { loginSchema } from '@pirma/shared';
 import { useForm } from '@tanstack/react-form';
+import { FormField } from '@/components/common/form-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { ApiError } from '@/lib/api-client';
 import { useLogin } from './hooks';
 
@@ -43,52 +43,32 @@ export function LoginForm() {
         }}
       >
         <form.Field name="email">
-          {(field) => {
-            const error = field.state.meta.errors[0]?.message;
-            return (
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  autoComplete="username"
-                  value={field.state.value}
-                  aria-invalid={!!error}
-                  aria-describedby={error ? 'email-error' : undefined}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                />
-                {error && (
-                  <p id="email-error" className="text-sm text-destructive">
-                    {error}
-                  </p>
-                )}
-              </div>
-            );
-          }}
+          {(field) => (
+            <FormField label="Email" htmlFor="email" error={field.state.meta.errors[0]?.message}>
+              <Input
+                type="email"
+                autoComplete="username"
+                value={field.state.value}
+                onChange={(e) => field.handleChange(e.target.value)}
+              />
+            </FormField>
+          )}
         </form.Field>
         <form.Field name="password">
-          {(field) => {
-            const error = field.state.meta.errors[0]?.message;
-            return (
-              <div className="space-y-1.5">
-                <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={field.state.value}
-                  aria-invalid={!!error}
-                  aria-describedby={error ? 'password-error' : undefined}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                />
-                {error && (
-                  <p id="password-error" className="text-sm text-destructive">
-                    {error}
-                  </p>
-                )}
-              </div>
-            );
-          }}
+          {(field) => (
+            <FormField
+              label="Password"
+              htmlFor="password"
+              error={field.state.meta.errors[0]?.message}
+            >
+              <Input
+                type="password"
+                autoComplete="current-password"
+                value={field.state.value}
+                onChange={(e) => field.handleChange(e.target.value)}
+              />
+            </FormField>
+          )}
         </form.Field>
 
         {serverError && (
@@ -100,7 +80,7 @@ export function LoginForm() {
           </p>
         )}
 
-        <Button type="submit" className="w-full" disabled={login.isPending}>
+        <Button type="submit" className="min-h-11 w-full" disabled={login.isPending}>
           {login.isPending ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
