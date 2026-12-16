@@ -15,5 +15,48 @@ services:
       timeout: 3s
       retries: 10
 
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: >
+      sh -c "pnpm --filter @pirma/api exec prisma migrate deploy
+      && pnpm --filter @pirma/api db:seed
+      && node apps/api/dist/main.js"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://pirma:pirma@db:5432/pirma
+      JWT_SECRET: docker-demo-secret-change-me
+      WEB_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      COOKIE_SECURE: 'false'
+      PORT: '4000'
+    ports:
+      - '4000:4000'
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - '3000:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
   pgdata:
