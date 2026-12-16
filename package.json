@@ -8,7 +8,7 @@
   },
   "scripts": {
     "setup:local": "pnpm install && node scripts/setup-env.mjs && pnpm --filter @pirma/shared build",
-    "db:up": "docker compose up -d db",
+    "db:up": "docker compose up -d --wait db",
     "db:migrate": "pnpm --filter @pirma/api exec prisma migrate deploy",
     "db:seed": "pnpm --filter @pirma/api db:seed",
     "dev": "pnpm --filter @pirma/shared build && pnpm --parallel --filter @pirma/api --filter @pirma/web dev",

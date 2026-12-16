@@ -9,6 +9,7 @@ coverage/
 apps/api/src/generated/
 .DS_Store
 .turbo/
+.playwright-mcp/
 
 # plan/spec documents must never be committed
 docs/superpowers/
