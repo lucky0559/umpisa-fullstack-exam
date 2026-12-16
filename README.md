@@ -126,7 +126,7 @@ Screens to capture during a demo:
 
 ## Troubleshooting
 
-- Free ports 3000 and 4000 before starting the stack. To move Postgres to another host port, set `DB_PORT` and update `DATABASE_URL` for any locally running API.
+- Free ports 3000 and 4000 before starting the stack. If port 5433 is busy, run `DB_PORT=5434 docker compose up --build`. When starting only Postgres, run `DB_PORT=5434 pnpm db:up` and set the same port in `DATABASE_URL` in `apps/api/.env`.
 - Use either `localhost` or `127.0.0.1` consistently throughout a browser session so the session cookie applies.
 - To stop Compose and keep its data, run `docker compose down`. To erase its database and reload the demo data on the next start, run `docker compose down -v`.
 
