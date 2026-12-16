@@ -118,6 +118,19 @@ describe('planDecision', () => {
     expect(() => planDecision(twoLevel(), 'adm', 'APPROVE')).toThrow(ForbiddenException);
   });
 
+  it('conflicts when the actor already decided their own step', () => {
+    const req = twoLevel({
+      currentLevel: 2,
+      steps: [
+        { id: 's1', level: 1, approverId: 'mgr', status: 'APPROVED' },
+        { id: 's2', level: 2, approverId: 'adm', status: 'PENDING' },
+      ],
+    });
+    expect(() => planDecision(req, 'mgr', 'APPROVE')).toThrow(
+      'This request has already been processed',
+    );
+  });
+
   it('conflicts when request already APPROVED', () => {
     expect(() => planDecision(twoLevel({ status: 'APPROVED' }), 'mgr', 'APPROVE')).toThrow(
       ConflictException,

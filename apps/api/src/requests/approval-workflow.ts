@@ -69,7 +69,14 @@ export function planDecision(
   const step = req.steps.find(
     (s) => s.level === req.currentLevel && s.approverId === actorId && s.status === 'PENDING',
   );
-  if (!step) throw new ForbiddenException('This request is not awaiting your approval');
+  if (!step) {
+    const alreadyDecided = req.steps.some(
+      (s) => s.approverId === actorId && (s.status === 'APPROVED' || s.status === 'REJECTED'),
+    );
+    throw alreadyDecided
+      ? new ConflictException('This request has already been processed')
+      : new ForbiddenException('This request is not awaiting your approval');
+  }
 
   const base = { stepId: step.id, expectedLevel: req.currentLevel };
 
