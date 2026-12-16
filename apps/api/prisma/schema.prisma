@@ -1,0 +1,147 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  EMPLOYEE
+  APPROVER
+  ADMIN
+}
+
+enum RequestType {
+  LEAVE
+  EXPENSE
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum StepStatus {
+  WAITING
+  PENDING
+  APPROVED
+  REJECTED
+  SKIPPED
+}
+
+enum LeaveType {
+  VACATION
+  SICK
+  EMERGENCY
+}
+
+enum ExpenseCategory {
+  TRANSPORT
+  MEALS
+  SUPPLIES
+  TRAINING
+  OTHER
+}
+
+enum NotificationType {
+  APPROVAL_NEEDED
+  REQUEST_ADVANCED
+  REQUEST_APPROVED
+  REQUEST_REJECTED
+  REQUEST_CANCELLED
+}
+
+model User {
+  id                String             @id @default(cuid())
+  email             String             @unique
+  name              String
+  passwordHash      String
+  role              Role               @default(EMPLOYEE)
+  department        String
+  managerId         String?
+  manager           User?              @relation("Reports", fields: [managerId], references: [id])
+  reports           User[]             @relation("Reports")
+  requests          Request[]
+  approvalSteps     ApprovalStep[]
+  notifications     Notification[]
+  pageViews         PageView[]
+  pushSubscriptions PushSubscription[]
+  createdAt         DateTime           @default(now())
+}
+
+model Request {
+  id              String           @id @default(cuid())
+  reference       Int              @unique @default(autoincrement())
+  type            RequestType
+  status          RequestStatus    @default(PENDING)
+  reason          String
+  leaveType       LeaveType?
+  startDate       DateTime?        @db.Date
+  endDate         DateTime?        @db.Date
+  days            Int?
+  expenseCategory ExpenseCategory?
+  amount          Decimal?         @db.Decimal(12, 2)
+  currentLevel    Int              @default(1)
+  requesterId     String
+  requester       User             @relation(fields: [requesterId], references: [id])
+  steps           ApprovalStep[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  decidedAt       DateTime?
+
+  @@index([requesterId, status])
+}
+
+model ApprovalStep {
+  id         String     @id @default(cuid())
+  requestId  String
+  request    Request    @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  level      Int
+  approverId String
+  approver   User       @relation(fields: [approverId], references: [id])
+  status     StepStatus
+  comment    String?
+  decidedAt  DateTime?
+
+  @@unique([requestId, level])
+  @@index([approverId, status])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id])
+  type      NotificationType
+  title     String
+  body      String
+  requestId String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt])
+}
+
+model PageView {
+  id        String   @id @default(cuid())
+  path      String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([path, createdAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+}
