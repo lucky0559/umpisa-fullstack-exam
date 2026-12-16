@@ -16,6 +16,7 @@ import { paginate, toSkipTake } from '../common/pagination';
 import type { Prisma } from '../generated/prisma/client';
 import { NotificationsService, type NotifyInput } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { RealtimeService } from '../realtime/realtime.service';
 import { buildApprovalChain, planCancel, planDecision } from './approval-workflow';
 import {
   formatReference,
@@ -33,10 +34,11 @@ export class RequestsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly realtime: RealtimeService,
   ) {}
 
   async create(user: AuthUser, input: CreateRequestInput): Promise<RequestDetail> {
-    return this.prisma.$transaction(async (tx) => {
+    const { detail, notices } = await this.prisma.$transaction(async (tx) => {
       const requester = await tx.user.findUniqueOrThrow({
         where: { id: user.id },
         select: { managerId: true },
@@ -77,7 +79,7 @@ export class RequestsService {
         include: REQUEST_INCLUDE,
       });
 
-      await this.notifications.createInTx(tx, [
+      const notices = await this.notifications.createInTx(tx, [
         {
           userId: chain[0].approverId,
           type: 'APPROVAL_NEEDED',
@@ -86,8 +88,10 @@ export class RequestsService {
           requestId: row.id,
         },
       ]);
-      return toDetail(row, user);
+      return { detail: toDetail(row, user), notices };
     });
+    this.realtime.dispatch(notices);
+    return detail;
   }
 
   async list(user: AuthUser, q: ListRequestsQuery): Promise<Paginated<RequestSummary>> {
@@ -119,47 +123,46 @@ export class RequestsService {
   }
 
   async cancel(user: AuthUser, id: string): Promise<RequestDetail> {
-    return this.prisma.$transaction(async (tx) => {
+    const { detail, notices } = await this.prisma.$transaction(async (tx) => {
       const row = await this.load(tx, id);
       const plan = planCancel(row, user.id);
 
       const { count } = await tx.request.updateMany({
-        where: { id, requesterId: user.id, status: 'PENDING' },
+        where: { id, requesterId: user.id, status: 'PENDING', currentLevel: row.currentLevel },
         data: { status: 'CANCELLED', decidedAt: new Date() },
       });
-      if (count !== 1) throw new ConflictException('Only pending requests can be cancelled');
+      if (count !== 1) throw new ConflictException(ALREADY_PROCESSED);
 
       await tx.approvalStep.updateMany({
         where: { id: { in: plan.skipStepIds } },
         data: { status: 'SKIPPED' },
       });
-      if (plan.currentApproverId) {
-        await this.notifications.createInTx(tx, [
-          {
-            userId: plan.currentApproverId,
-            type: 'REQUEST_CANCELLED',
-            title: 'Request cancelled',
-            body: `${row.requester.name} cancelled ${formatReference(row.reference)}.`,
-            requestId: id,
-          },
-        ]);
-      }
-      return toDetail(await this.reload(tx, id), user);
+      const notices = plan.currentApproverId
+        ? await this.notifications.createInTx(tx, [
+            {
+              userId: plan.currentApproverId,
+              type: 'REQUEST_CANCELLED',
+              title: 'Request cancelled',
+              body: `${row.requester.name} cancelled ${formatReference(row.reference)}.`,
+              requestId: id,
+            },
+          ])
+        : [];
+      return { detail: toDetail(await this.reload(tx, id), user), notices };
     });
+    this.realtime.dispatch(notices);
+    return detail;
   }
 
   /** The only method that changes approval status. Conditional updates make a double approve impossible. */
   async decide(user: AuthUser, id: string, input: DecisionInput): Promise<RequestDetail> {
-    return this.prisma.$transaction(async (tx) => {
+    const { detail, notices } = await this.prisma.$transaction(async (tx) => {
       const row = await this.load(tx, id);
       const plan = planDecision(row, user.id, input.action);
       const now = new Date();
       const isFinal = plan.outcome !== 'ADVANCED';
 
-      const step = await tx.approvalStep.updateMany({
-        where: { id: plan.stepId, approverId: user.id, status: 'PENDING' },
-        data: { status: plan.stepStatus, comment: input.comment || null, decidedAt: now },
-      });
+      // Cancel and decide lock the request before its steps.
       const request = await tx.request.updateMany({
         where: { id, status: 'PENDING', currentLevel: plan.expectedLevel },
         data: {
@@ -168,7 +171,13 @@ export class RequestsService {
           decidedAt: isFinal ? now : null,
         },
       });
-      if (step.count !== 1 || request.count !== 1) throw new ConflictException(ALREADY_PROCESSED);
+      if (request.count !== 1) throw new ConflictException(ALREADY_PROCESSED);
+
+      const step = await tx.approvalStep.updateMany({
+        where: { id: plan.stepId, approverId: user.id, status: 'PENDING' },
+        data: { status: plan.stepStatus, comment: input.comment || null, decidedAt: now },
+      });
+      if (step.count !== 1) throw new ConflictException(ALREADY_PROCESSED);
 
       if (plan.activateStepId) {
         await tx.approvalStep.update({
@@ -183,9 +192,14 @@ export class RequestsService {
         });
       }
 
-      await this.notifications.createInTx(tx, this.decisionNotices(row, user, plan, input));
-      return toDetail(await this.reload(tx, id), user);
+      const notices = await this.notifications.createInTx(
+        tx,
+        this.decisionNotices(row, user, plan, input),
+      );
+      return { detail: toDetail(await this.reload(tx, id), user), notices };
     });
+    this.realtime.dispatch(notices);
+    return detail;
   }
 
   private decisionNotices(

@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAnalyticsOverview } from '@/features/analytics/hooks';
 import { MonthlyChart } from '@/features/analytics/monthly-chart';
+import { PageViewsCard } from '@/features/analytics/page-views-card';
 
 function Overview() {
   const query = useAnalyticsOverview();
@@ -63,6 +64,7 @@ function Overview() {
           </ul>
         </CardContent>
       </Card>
+      <PageViewsCard />
     </div>
   );
 }

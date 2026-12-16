@@ -1,4 +1,14 @@
-import { Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Sse,
+  type MessageEvent,
+} from '@nestjs/common';
 import {
   paginationQuerySchema,
   type NotificationDto,
@@ -7,11 +17,21 @@ import {
 } from '@pirma/shared';
 import { CurrentUser, type AuthUser } from '../common/auth/current-user.decorator';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import type { Observable } from 'rxjs';
+import { RealtimeService } from '../realtime/realtime.service';
 import { NotificationsService } from './notifications.service';
 
 @Controller('notifications')
 export class NotificationsController {
-  constructor(private readonly notifications: NotificationsService) {}
+  constructor(
+    private readonly notifications: NotificationsService,
+    private readonly realtime: RealtimeService,
+  ) {}
+
+  @Sse('stream')
+  stream(@CurrentUser() user: AuthUser): Observable<MessageEvent> {
+    return this.realtime.stream(user.id, user.exp);
+  }
 
   @Get()
   list(

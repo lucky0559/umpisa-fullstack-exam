@@ -1,4 +1,16 @@
 import { z } from 'zod';
+
+export const pushEndpointSchema = z.object({ endpoint: z.url().max(2048) });
+export const pushSubscriptionSchema = pushEndpointSchema.extend({
+  keys: z.object({ p256dh: z.string().min(1).max(128), auth: z.string().min(1).max(64) }),
+});
+export type PushSubscriptionInput = z.infer<typeof pushSubscriptionSchema>;
+
+export const pageViewSchema = z.object({ path: z.string().startsWith('/').max(200) });
+export const pageViewDaysSchema = z.coerce
+  .number()
+  .pipe(z.union([z.literal(7), z.literal(30)]))
+  .default(30);
 import {
   EXPENSE_CATEGORIES,
   EXPENSE_LIMITS,

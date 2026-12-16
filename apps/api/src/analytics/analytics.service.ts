@@ -2,13 +2,16 @@ import { Injectable } from '@nestjs/common';
 import {
   REQUEST_STATUSES,
   REQUEST_TYPES,
+  normalizePath,
   type AnalyticsOverview,
+  type PageViewStats,
   type RequestStatus,
   type RequestType,
 } from '@pirma/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
 const MONTHS = 6;
+const DAY = 86_400_000;
 
 function zeroFilled<K extends string>(keys: readonly K[], groups: { key: string; n: number }[]) {
   return Object.fromEntries(
@@ -29,6 +32,46 @@ function lastMonths(now: Date): { keys: string[]; since: Date } {
 @Injectable()
 export class AnalyticsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async recordPageView(userId: string, path: string): Promise<void> {
+    await this.prisma.pageView.create({ data: { userId, path: normalizePath(path) } });
+  }
+
+  async pageViewStats(days: 7 | 30): Promise<PageViewStats> {
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const end = new Date(today.getTime() + DAY);
+    const since = new Date(end.getTime() - days * DAY);
+    const [groups, dailyRows] = await Promise.all([
+      this.prisma.pageView.groupBy({
+        by: ['path', 'userId'],
+        where: { createdAt: { gte: since, lt: end } },
+        _count: { _all: true },
+      }),
+      this.prisma.$queryRaw<{ date: string; views: bigint }[]>`
+        SELECT to_char("createdAt", 'YYYY-MM-DD') AS date, COUNT(*) AS views
+        FROM "PageView"
+        WHERE "createdAt" >= ${since} AND "createdAt" < ${end}
+        GROUP BY 1`,
+    ]);
+    const paths = new Map<string, PageViewStats['byPath'][number]>();
+    for (const group of groups) {
+      const counts = paths.get(group.path) ?? { path: group.path, views: 0, uniqueUsers: 0 };
+      counts.views += group._count._all;
+      counts.uniqueUsers++;
+      paths.set(group.path, counts);
+    }
+    const dailyCounts = new Map(dailyRows.map(({ date, views }) => [date, Number(views)]));
+    return {
+      byPath: [...paths.values()]
+        .sort((a, b) => b.views - a.views || a.path.localeCompare(b.path))
+        .slice(0, 10),
+      daily: Array.from({ length: days }, (_, index) => {
+        const date = new Date(since.getTime() + index * DAY).toISOString().slice(0, 10);
+        return { date, views: dailyCounts.get(date) ?? 0 };
+      }),
+    };
+  }
 
   async overview(): Promise<AnalyticsOverview> {
     const { keys, since } = lastMonths(new Date());

@@ -5,6 +5,7 @@ export interface AuthUser {
   id: string;
   role: Role;
   name: string;
+  exp?: number;
 }
 
 export const CurrentUser = createParamDecorator(

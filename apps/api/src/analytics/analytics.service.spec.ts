@@ -11,6 +11,34 @@ function setup() {
   return { prisma, service: new AnalyticsService(prisma) };
 }
 
+describe('page views', () => {
+  beforeEach(() => jest.useFakeTimers().setSystemTime(new Date('2026-12-16T04:00:00Z')));
+  afterEach(() => jest.useRealTimers());
+
+  it('stores the normalized path', async () => {
+    const { prisma, service } = setup();
+    await service.recordPageView('ana', '/requests/cmb1x9k2p0000abcd1234efgh?tab=1');
+    expect(prisma.pageView.create).toHaveBeenCalledWith({
+      data: { userId: 'ana', path: '/requests/[id]' },
+    });
+  });
+
+  it('counts distinct users and zero-fills the last seven UTC calendar days', async () => {
+    const { prisma, service } = setup();
+    (prisma.pageView.groupBy as unknown as jest.Mock).mockResolvedValue([
+      { path: '/dashboard', userId: 'ana', _count: { _all: 2 } },
+      { path: '/dashboard', userId: 'juan', _count: { _all: 1 } },
+    ]);
+    prisma.$queryRaw.mockResolvedValue([{ date: '2026-12-15', views: 3n }] as never);
+    const stats = await service.pageViewStats(7);
+    expect(stats.byPath).toEqual([{ path: '/dashboard', views: 3, uniqueUsers: 2 }]);
+    expect(stats.daily).toHaveLength(7);
+    expect(stats.daily[0]).toEqual({ date: '2026-12-10', views: 0 });
+    expect(stats.daily[5]).toEqual({ date: '2026-12-15', views: 3 });
+    expect(stats.daily[6]).toEqual({ date: '2026-12-16', views: 0 });
+  });
+});
+
 describe('AnalyticsService.overview', () => {
   beforeEach(() => {
     jest.useFakeTimers().setSystemTime(new Date('2026-12-16T04:00:00Z'));

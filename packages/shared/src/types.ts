@@ -88,3 +88,7 @@ export interface ApiErrorBody {
   message: string;
   errors?: { path: string; message: string }[];
 }
+export interface PageViewStats {
+  byPath: { path: string; views: number; uniqueUsers: number }[];
+  daily: { date: string; views: number }[];
+}

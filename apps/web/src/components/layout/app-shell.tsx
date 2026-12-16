@@ -13,6 +13,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { NotificationBell } from '@/features/notifications/notification-bell';
+import { useNotificationStream } from '@/features/notifications/use-notification-stream';
 import { SidebarNav } from './sidebar-nav';
 import { UserMenu } from './user-menu';
 
@@ -27,6 +28,7 @@ function Brand() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  useNotificationStream();
 
   return (
     <div className="flex min-h-screen">

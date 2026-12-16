@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from 'react';
 import { ErrorState } from '@/components/common/error-state';
 import { AppShell } from '@/components/layout/app-shell';
 import { Skeleton } from '@/components/ui/skeleton';
+import { usePageViewTracking } from '@/features/analytics/use-page-view-tracking';
 import { useMe } from '@/features/auth/hooks';
 import { ApiError } from '@/lib/api-client';
 
@@ -13,6 +14,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const me = useMe();
   const expired = me.error instanceof ApiError && me.error.status === 401;
+  usePageViewTracking(me.isError ? undefined : me.data?.id);
 
   useEffect(() => {
     if (expired) router.replace(`/login?next=${encodeURIComponent(pathname)}`);

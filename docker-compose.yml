@@ -29,6 +29,8 @@ services:
       JWT_SECRET: docker-demo-secret-change-me
       WEB_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
       COOKIE_SECURE: 'false'
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       PORT: '4000'
     ports:
       - '4000:4000'

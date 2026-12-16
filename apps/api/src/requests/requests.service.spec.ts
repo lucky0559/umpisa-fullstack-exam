@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { mockDeep } from 'jest-mock-extended';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { RealtimeService } from '../realtime/realtime.service';
 import { RequestsService } from './requests.service';
 
 const emp = { id: 'u1', role: 'EMPLOYEE' as const, name: 'Ana Reyes' };
@@ -55,7 +56,13 @@ function setup() {
   prisma.$transaction.mockImplementation(((cb: (tx: unknown) => unknown) => cb(prisma)) as never);
   const notifications = mockDeep<NotificationsService>();
   notifications.createInTx.mockResolvedValue([]);
-  return { prisma, notifications, service: new RequestsService(prisma, notifications) };
+  const realtime = mockDeep<RealtimeService>();
+  return {
+    prisma,
+    notifications,
+    realtime,
+    service: new RequestsService(prisma, notifications, realtime),
+  };
 }
 
 describe('RequestsService.create', () => {
@@ -108,6 +115,41 @@ describe('RequestsService.create', () => {
       expect.objectContaining({ userId: 'mgr', type: 'APPROVAL_NEEDED', requestId: 'r1' }),
     ]);
   });
+
+  it.each([false, true])(
+    'dispatches only after the transaction commits (rollback: %s)',
+    async (rollback) => {
+      const { prisma, notifications, realtime, service } = ready();
+      const notices = [
+        {
+          id: 'n1',
+          userId: 'mgr',
+          type: 'APPROVAL_NEEDED' as const,
+          title: 'Approval needed',
+          body: 'Ana filed a request',
+          requestId: 'r1',
+          readAt: null,
+          createdAt: new Date().toISOString(),
+        },
+      ];
+      notifications.createInTx.mockResolvedValue(notices);
+      prisma.$transaction.mockImplementation((async (cb: (tx: unknown) => unknown) => {
+        const result = await cb(prisma);
+        expect(realtime.dispatch).not.toHaveBeenCalled();
+        if (rollback) throw new Error('commit failed');
+        return result;
+      }) as never);
+
+      const result = service.create(emp, leave);
+      if (rollback) {
+        await expect(result).rejects.toThrow('commit failed');
+        expect(realtime.dispatch).not.toHaveBeenCalled();
+      } else {
+        await result;
+        expect(realtime.dispatch).toHaveBeenCalledWith(notices);
+      }
+    },
+  );
 });
 
 describe('RequestsService.decide', () => {
@@ -209,7 +251,9 @@ describe('RequestsService.cancel', () => {
     prisma.request.updateMany.mockResolvedValue({ count: 1 });
     await service.cancel(emp, 'r1');
     expect(prisma.request.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'r1', requesterId: 'u1', status: 'PENDING' } }),
+      expect.objectContaining({
+        where: { id: 'r1', requesterId: 'u1', status: 'PENDING', currentLevel: 1 },
+      }),
     );
     expect(prisma.approvalStep.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ['s1', 's2'] } },

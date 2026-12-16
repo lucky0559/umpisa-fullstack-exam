@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMarkAllRead, useMarkRead, useNotifications } from '@/features/notifications/hooks';
 import { NotificationList } from '@/features/notifications/notification-list';
+import { usePushSubscription } from '@/features/notifications/use-push-subscription';
 
 export default function NotificationsPage() {
   const router = useRouter();
@@ -19,6 +20,8 @@ export default function NotificationsPage() {
   const query = useNotifications(page);
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
+  const push = usePushSubscription();
+  const pushStatus = push.status.data;
   const hasUnread = query.data?.items.some((n) => n.readAt === null) ?? false;
 
   const open = (n: NotificationDto) => {
@@ -41,6 +44,38 @@ export default function NotificationsPage() {
           </Button>
         }
       />
+      {push.status.isError ? (
+        <ErrorState error={push.status.error} onRetry={() => void push.status.refetch()} />
+      ) : (
+        pushStatus && (
+          <div className="mb-4 space-y-2">
+            {!pushStatus.supported ? (
+              <p className="text-sm text-muted-foreground">
+                Browser notifications are unavailable here.
+              </p>
+            ) : pushStatus.permission === 'denied' ? (
+              <p className="text-sm text-muted-foreground">
+                Notifications are blocked in browser settings.
+              </p>
+            ) : (
+              <Button
+                variant="outline"
+                disabled={push.toggle.isPending}
+                onClick={() => push.toggle.mutate(!pushStatus.subscribed)}
+              >
+                {pushStatus.subscribed
+                  ? 'Disable browser notifications'
+                  : 'Enable browser notifications'}
+              </Button>
+            )}
+            {push.toggle.isError && (
+              <p role="alert" className="text-sm text-destructive">
+                Could not update browser notifications. Try again.
+              </p>
+            )}
+          </div>
+        )
+      )}
       {query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : !query.data ? (
