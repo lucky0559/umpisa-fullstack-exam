@@ -12,6 +12,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import { NotificationBell } from '@/features/notifications/notification-bell';
 import { SidebarNav } from './sidebar-nav';
 import { UserMenu } from './user-menu';
 
@@ -55,6 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Sheet>
           </div>
           <div className="ml-auto flex items-center gap-1">
+            <NotificationBell />
             <UserMenu />
           </div>
         </header>
