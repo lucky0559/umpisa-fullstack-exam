@@ -7,10 +7,11 @@ import { RolesGuard } from './common/auth/roles.guard';
 import { ENV, loadEnv } from './config/env';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { RequestsModule } from './requests/requests.module';
 
 @Global()
 @Module({
-  imports: [PrismaModule, AuthModule, NotificationsModule],
+  imports: [PrismaModule, AuthModule, NotificationsModule, RequestsModule],
   controllers: [AppController],
   providers: [
     { provide: ENV, useFactory: () => loadEnv() },
