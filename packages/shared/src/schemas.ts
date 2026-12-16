@@ -40,7 +40,7 @@ const leaveRequest = z
       ctx.addIssue({
         code: 'custom',
         path: ['endDate'],
-        message: 'End date must not be before start date',
+        message: 'End date must be on or after start date',
       });
     } else if (countLeaveDays(v.startDate, v.endDate) < 1) {
       ctx.addIssue({

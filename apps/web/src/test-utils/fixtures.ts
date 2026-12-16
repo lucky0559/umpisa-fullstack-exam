@@ -1,0 +1,40 @@
+import type { RequestDetail } from '@pirma/shared';
+
+export const detail = (over: Partial<RequestDetail> = {}): RequestDetail => ({
+  id: 'r1',
+  reference: 'REQ-0042',
+  type: 'EXPENSE',
+  status: 'PENDING',
+  title: 'Meals · ₱6,200.00',
+  requester: { id: 'u1', name: 'Ana Reyes' },
+  leaveType: null,
+  startDate: null,
+  endDate: null,
+  days: null,
+  expenseCategory: 'MEALS',
+  amount: '6200.00',
+  currentLevel: 2,
+  totalLevels: 2,
+  createdAt: '2026-12-16T01:00:00.000Z',
+  reason: 'Client dinner in BGC',
+  decidedAt: null,
+  canCancel: true,
+  canDecide: false,
+  steps: [
+    {
+      level: 1,
+      status: 'APPROVED',
+      approver: { id: 'm', name: 'Juan Dela Cruz' },
+      comment: 'Looks fine',
+      decidedAt: '2026-12-16T05:00:00.000Z',
+    },
+    {
+      level: 2,
+      status: 'PENDING',
+      approver: { id: 'a', name: 'Maria Santos' },
+      comment: null,
+      decidedAt: null,
+    },
+  ],
+  ...over,
+});
