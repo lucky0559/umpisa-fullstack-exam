@@ -17,15 +17,13 @@ const summary: DashboardSummary = {
 
 function renderAs(role: Role) {
   act(() =>
-    useAuthStore
-      .getState()
-      .setUser({
-        id: 'u1',
-        email: 'ana.reyes@pirma.ph',
-        name: 'Ana Reyes',
-        role,
-        department: 'Eng',
-      }),
+    useAuthStore.getState().setUser({
+      id: 'u1',
+      email: 'ana.reyes@pirma.ph',
+      name: 'Ana Reyes',
+      role,
+      department: 'Eng',
+    }),
   );
   jest.mocked(useDashboardSummary).mockReturnValue({
     data: summary,
