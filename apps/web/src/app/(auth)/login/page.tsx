@@ -1,18 +1,19 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
 import { PenLine } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { LoginForm } from '@/features/auth/login-form';
-import { useMe } from '@/features/auth/hooks';
+import { safeNext, useMe } from '@/features/auth/hooks';
 
 function RedirectIfSignedIn() {
   const router = useRouter();
+  const next = safeNext(useSearchParams().get('next'));
   const me = useMe();
   useEffect(() => {
-    if (me.isSuccess) router.replace('/dashboard');
-  }, [me.isSuccess, router]);
+    if (me.isSuccess) router.replace(next);
+  }, [me.isSuccess, next, router]);
   return null;
 }
 

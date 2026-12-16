@@ -9,7 +9,9 @@ import { useAuthStore } from './auth-store';
 
 /** Only same-site relative paths are accepted as a post-login target. */
 export function safeNext(next: string | null | undefined): string {
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
+  return next?.startsWith('/') && !next.startsWith('//') && !/[\\\t\r\n]/.test(next)
+    ? next
+    : '/dashboard';
 }
 
 export function useMe() {
