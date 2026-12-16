@@ -6,7 +6,7 @@ The app includes Login, Dashboard, My Requests, New Request, Request Details, Ap
 
 ## Quick start (Docker, recommended)
 
-Clone the repository, open its root directory and run:
+Clone the repository and run this command from its root directory.
 
 ```sh
 docker compose up --build
@@ -116,7 +116,7 @@ Open [Swagger](http://localhost:4000/api/docs) for API details. Routes use the `
 
 ## Screenshots
 
-Screens to capture during a demo:
+Screens to capture during a demo.
 
 - Login and employee dashboard
 - My Requests with filters, New Expense with approval preview, and the request timeline
