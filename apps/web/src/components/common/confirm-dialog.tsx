@@ -11,8 +11,11 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 
+/** Uncontrolled with a `trigger`, or controlled with `open` / `onOpenChange` (e.g. after validating first). */
 export function ConfirmDialog({
   trigger,
+  open,
+  onOpenChange,
   title,
   description,
   confirmLabel,
@@ -22,7 +25,9 @@ export function ConfirmDialog({
   onConfirm,
   children,
 }: {
-  trigger: ReactNode;
+  trigger?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   title: string;
   description: string;
   confirmLabel: string;
@@ -33,8 +38,8 @@ export function ConfirmDialog({
   children?: ReactNode;
 }) {
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      {trigger && <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>}
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
