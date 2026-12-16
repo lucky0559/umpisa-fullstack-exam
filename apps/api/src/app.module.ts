@@ -1,6 +1,8 @@
 import { Global, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller';
+import { AnalyticsModule } from './analytics/analytics.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './common/auth/jwt-auth.guard';
 import { RolesGuard } from './common/auth/roles.guard';
@@ -11,7 +13,14 @@ import { RequestsModule } from './requests/requests.module';
 
 @Global()
 @Module({
-  imports: [PrismaModule, AuthModule, NotificationsModule, RequestsModule],
+  imports: [
+    PrismaModule,
+    AuthModule,
+    NotificationsModule,
+    RequestsModule,
+    DashboardModule,
+    AnalyticsModule,
+  ],
   controllers: [AppController],
   providers: [
     { provide: ENV, useFactory: () => loadEnv() },
