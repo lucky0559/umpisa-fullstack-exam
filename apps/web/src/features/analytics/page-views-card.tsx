@@ -1,7 +1,7 @@
 'use client';
 
 import type { PageViewStats } from '@pirma/shared';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { DataTable } from '@/components/common/data-table';
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/query-keys';
+import { cn } from '@/lib/utils';
 
 export function PageViewsCard() {
   const [days, setDays] = useState<7 | 30>(30);
@@ -17,6 +18,8 @@ export function PageViewsCard() {
     queryKey: queryKeys.analytics.pageViews(days),
     queryFn: async () =>
       (await api.get<PageViewStats>('/analytics/page-views', { params: { days } })).data,
+    // Keep the old range on screen while the new one loads, so the card doesn't collapse and jump.
+    placeholderData: keepPreviousData,
   });
   const rows = query.data?.byPath;
 
@@ -38,7 +41,10 @@ export function PageViewsCard() {
           ))}
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent
+        className={cn('space-y-4 transition-opacity', query.isPlaceholderData && 'opacity-60')}
+        aria-busy={query.isPlaceholderData}
+      >
         {query.isError ? (
           <ErrorState error={query.error} onRetry={() => void query.refetch()} />
         ) : (
