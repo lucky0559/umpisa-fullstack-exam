@@ -2,6 +2,8 @@
 
 import { loginSchema } from '@pirma/shared';
 import { useForm } from '@tanstack/react-form';
+import { Eye, EyeOff } from 'lucide-react';
+import { useState, type ComponentProps } from 'react';
 import { FormField } from '@/components/common/form-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +16,26 @@ const DEMO_ACCOUNTS = [
   { email: 'juan.delacruz@pirma.ph', role: 'Approver (level 1)' },
   { email: 'maria.santos@pirma.ph', role: 'Admin (level 2 + analytics)' },
 ];
+
+function PasswordInput(props: ComponentProps<typeof Input>) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <div className="relative">
+      <Input {...props} type={visible ? 'text' : 'password'} className="h-11 pr-12" />
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="absolute inset-y-0 right-0 size-11 text-muted-foreground"
+        aria-label={visible ? 'Hide password' : 'Show password'}
+        onClick={() => setVisible(!visible)}
+      >
+        {visible ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+      </Button>
+    </div>
+  );
+}
 
 export function LoginForm() {
   const login = useLogin();
@@ -61,8 +83,7 @@ export function LoginForm() {
               htmlFor="password"
               error={field.state.meta.errors[0]?.message}
             >
-              <Input
-                type="password"
+              <PasswordInput
                 autoComplete="current-password"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}

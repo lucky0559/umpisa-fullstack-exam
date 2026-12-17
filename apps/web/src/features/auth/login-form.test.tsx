@@ -64,4 +64,22 @@ describe('LoginForm', () => {
     expect(screen.getByLabelText('Email')).toHaveValue('ana.reyes@pirma.ph');
     expect(screen.getByLabelText('Password')).toHaveValue('Pirma@2026');
   });
+
+  it('shows and hides the password without changing it or submitting the form', async () => {
+    renderForm();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /ana\.reyes@pirma\.ph/i }));
+    const password = screen.getByLabelText('Password');
+    expect(password).toHaveAttribute('type', 'password');
+
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(password).toHaveAttribute('type', 'text');
+    expect(password).toHaveValue('Pirma@2026');
+
+    expect(screen.getByRole('button', { name: 'Hide password' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(password).toHaveAttribute('type', 'password');
+    expect(password).toHaveValue('Pirma@2026');
+    expect(login).not.toHaveBeenCalled();
+  });
 });
